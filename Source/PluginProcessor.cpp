@@ -233,7 +233,7 @@ void HeadclipperAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     }
     clipDepthDb.store (deepest > 0 ? juce::Decibels::gainToDecibels (1.0f + deepest / ceiling) : 0.0f, std::memory_order_relaxed);
     const int oversamplingFactor = oversamplingChoice == 0 ? 1 : (1 << oversamplingChoice);
-    clipDensity.store (samples > 0 ? static_cast<float> (clippedSamples) / static_cast<float> (samples * channels * oversamplingFactor), std::memory_order_relaxed);
+    clipDensity.store (samples > 0 ? static_cast<float> (clippedSamples) / static_cast<float> (samples * channels * oversamplingFactor) : 0.0f, std::memory_order_relaxed);
     const float distortionRatio = inEnergy > 1.0e-12 ? static_cast<float> (std::sqrt (differenceEnergy / inEnergy)) : 0.0f;
     distortion.store (juce::jlimit (0.0f, 1.0f, distortionRatio), std::memory_order_relaxed);
     inputPeak.store (inPeak, std::memory_order_relaxed);
