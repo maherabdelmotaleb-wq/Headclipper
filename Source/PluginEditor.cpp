@@ -31,7 +31,7 @@ HeadclipperAudioProcessorEditor::HeadclipperAudioProcessorEditor (HeadclipperAud
     for (auto [label, text] : labels) { label->setText (text, juce::dontSendNotification); label->setFont (montserrat (11, juce::Font::bold)); label->setColour (juce::Label::textColourId, muted); addAndMakeVisible (*label); }
     curve.addItemList ({ "Hard", "Soft", "Sine", "Tube" }, 1); oversampling.addItemList ({ "Off", "2x", "4x", "8x", "16x" }, 1);
     for (auto* box : { &curve, &oversampling }) { box->setColour (juce::ComboBox::backgroundColourId, panel); box->setColour (juce::ComboBox::textColourId, ink); box->setColour (juce::ComboBox::outlineColourId, line); addAndMakeVisible (*box); }
-    for (auto* button : { &autoGain, &delta }) { button->setColour (juce::ToggleButton::textColourId, ink); button->setFont (montserrat (12)); addAndMakeVisible (*button); }
+    for (auto* button : { &autoGain, &delta }) { button->setColour (juce::ToggleButton::textColourId, ink); addAndMakeVisible (*button); }
     auto& state = processor.parameters;
     inputAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, "input", input);
     ceilingAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, "ceiling", ceiling);
@@ -57,8 +57,8 @@ void HeadclipperAudioProcessorEditor::styleSlider (juce::Slider& s, const juce::
 void HeadclipperAudioProcessorEditor::timerCallback()
 {
     depth = processor.getClipDepthDb(); density = processor.getClipDensity(); distortion = processor.getDistortion();
-    const float sensitivity = processor.parameters.getRawParameterValue ("sensitivity")->load();
-    const float aggression = (depth + 6.0f * density) * sensitivity;
+    const float meterSensitivity = processor.parameters.getRawParameterValue ("sensitivity")->load();
+    const float aggression = (depth + 6.0f * density) * meterSensitivity;
     const auto color = density < 0.001f ? green : aggression < 1.0f ? green : aggression < 3.0f ? yellow : aggression < 6.0f ? orange : red;
     meterText.setColour (juce::Label::textColourId, color);
     meterText.setText (juce::String ("DEPTH ") + juce::String (depth, 1) + " dB | CLIP " + juce::String (density * 100.0f, 1) + "% | DIST " + juce::String (distortion * 100.0f, 0) + "%", juce::dontSendNotification);
@@ -73,8 +73,8 @@ void HeadclipperAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (line); g.drawRoundedRectangle (20.0f, 102.0f, 720.0f, 260.0f, 16.0f, 1.0f);
     g.setColour (line); g.drawRoundedRectangle (20.0f, 378.0f, 720.0f, 182.0f, 16.0f, 1.0f);
     g.setColour (muted); g.setFont (montserrat (10, juce::Font::bold)); g.drawText ("AGGRESSION", 40, 111, 105, 20, juce::Justification::left);
-    const float sensitivity = processor.parameters.getRawParameterValue ("sensitivity")->load();
-    const float aggression = (processor.getClipDepthDb() + 6.0f * processor.getClipDensity()) * sensitivity;
+    const float barSensitivity = processor.parameters.getRawParameterValue ("sensitivity")->load();
+    const float aggression = (processor.getClipDepthDb() + 6.0f * processor.getClipDensity()) * barSensitivity;
     const juce::Rectangle<float> meterBounds (435.0f, 115.0f, 280.0f, 10.0f);
     const std::array<juce::Colour, 4> meterColors { green, yellow, orange, red };
     const float segmentWidth = meterBounds.getWidth() / static_cast<float> (meterColors.size());
@@ -106,8 +106,8 @@ void HeadclipperAudioProcessorEditor::WaveformView::paint (juce::Graphics& g)
     auto bounds = getLocalBounds().toFloat();
     const float center = bounds.getCentreY(), half = bounds.getHeight() * 0.43f;
     g.setColour (line); g.drawHorizontalLine (juce::roundToInt (center), 0, bounds.getWidth());
-    const float ceiling = juce::Decibels::decibelsToGain (processor.parameters.getRawParameterValue ("ceiling")->load());
-    g.setColour (juce::Colour (0xfff1c3a9)); g.drawHorizontalLine (juce::roundToInt (center - ceiling * half), 0, bounds.getWidth()); g.drawHorizontalLine (juce::roundToInt (center + ceiling * half), 0, bounds.getWidth());
+    const float ceilingLevel = juce::Decibels::decibelsToGain (processor.parameters.getRawParameterValue ("ceiling")->load());
+    g.setColour (juce::Colour (0xfff1c3a9)); g.drawHorizontalLine (juce::roundToInt (center - ceilingLevel * half), 0, bounds.getWidth()); g.drawHorizontalLine (juce::roundToInt (center + ceilingLevel * half), 0, bounds.getWidth());
     const int count = juce::jmax (1, juce::jmin (processor.displayCapacity, juce::roundToInt (static_cast<float> (getWidth()) / zoom)));
     const float clipDensity = processor.getClipDensity();
     const float clipDepth = processor.getClipDepthDb();
